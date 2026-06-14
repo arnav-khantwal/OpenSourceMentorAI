@@ -1,7 +1,77 @@
 import React, { useState } from "react";
 import { BookOpen, FolderTree, Compass, GraduationCap, FileCheck2, ClipboardList, CheckCircle2, ChevronRight, Copy, Check, Eye, HelpCircle, Code, Shield } from "lucide-react";
 import Markdown from "react-markdown";
-import { AnalysisResponse } from "../types";
+import { AnalysisResponse, SuggestedContribution } from "../types";
+
+interface SuggestedContributionCardProps {
+  contrib: SuggestedContribution;
+  getDifficultyColor: (diff: string) => string;
+}
+
+function SuggestedContributionCard({ contrib, getDifficultyColor }: SuggestedContributionCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  return (
+    <div className="bg-slate-50/40 hover:bg-slate-50 border border-slate-200 rounded-xl p-5 transition-shadow shadow-xs flex flex-col justify-between">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <span className="px-2 py-0.5 bg-blue-50 text-blue-800 text-[10px] font-bold rounded uppercase tracking-wide border border-blue-200">
+            {contrib.category}
+          </span>
+          <div className="flex gap-1.5 items-center">
+            <span className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${getDifficultyColor(contrib.difficulty)}`}>
+              {contrib.difficulty}
+            </span>
+            <span className="bg-slate-100 text-slate-655 border border-slate-200 px-2 py-0.5 rounded text-[10px] font-mono">
+              {contrib.estimatedEffort}
+            </span>
+          </div>
+        </div>
+
+        <h5 className="font-bold text-slate-900 font-sans mt-3 text-xs sm:text-sm">
+          {contrib.title}
+        </h5>
+        <p className="text-slate-650 text-xs font-sans font-light leading-relaxed mt-2">
+          <strong>Why it helps:</strong> {contrib.whyItHelps}
+        </p>
+
+        {/* Expandable Step-by-Step details */}
+        <div className="mt-4 pt-3 border-t border-slate-200/60">
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="text-blue-600 hover:text-blue-800 font-bold text-[11px] uppercase tracking-wider flex items-center gap-1 select-none cursor-pointer"
+          >
+            <span>{isExpanded ? "Hide Implementation" : "View Step-by-Step Plan"}</span>
+            <ChevronRight className={`h-3 w-3 transform transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+          </button>
+
+          {isExpanded && (
+            <div className="mt-3 space-y-3 text-xs font-sans">
+              <div className="space-y-1">
+                <span className="font-mono text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Likely Files to Edit</span>
+                <div className="flex flex-wrap gap-1">
+                  {contrib.likelyFiles.map((f, fidx) => (
+                    <span key={fidx} className="font-mono text-[9px] bg-slate-100 border border-slate-200 text-slate-800 px-1.5 py-0.5 rounded-sm">
+                      {f}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <span className="font-mono text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Detailed Steps</span>
+                <ol className="list-decimal pl-4 text-slate-700 space-y-1 font-light">
+                  {contrib.stepByStepPlan.map((step, sidx) => (
+                    <li key={sidx}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface DashboardProps {
   analysis: AnalysisResponse;
@@ -274,6 +344,86 @@ export default function Dashboard({ analysis, repoName, repoOwner }: DashboardPr
         {/* TAB 3: RECOMMENDED ISSUE */}
         {activeTab === "issue" && (
           <div className="space-y-6" id="panel-recommended-issue">
+            {/* 30-Minute Contributor Mode sprint segment */}
+            {analysis.focused30MinPlan && (
+              <div className="bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-200 rounded-xl p-6 mb-6" id="thirty-min-focused-sprint">
+                <span className="bg-rose-100 text-rose-800 text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border border-rose-300 inline-flex items-center gap-1.5 uppercase select-none">
+                  <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse inline-block"></span>
+                  <span>30-Min Sprint Mode Active</span>
+                </span>
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 font-sans flex items-center gap-2">
+                  <Code className="h-4.5 w-4.5 text-rose-600" />
+                  <span>{analysis.focused30MinPlan.taskTitle}</span>
+                </h4>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-xs font-sans">
+                  <div className="bg-white/90 rounded-lg p-4 border border-rose-100 space-y-2">
+                    <span className="font-mono font-bold text-rose-700 uppercase tracking-wider block">Files to Open First</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {analysis.focused30MinPlan.filesToOpen.map((file, idx) => (
+                        <span key={idx} className="font-mono text-[10px] bg-slate-50 border border-slate-200 text-slate-800 px-2 py-0.5 rounded truncate font-semibold">
+                          {file}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-white/90 rounded-lg p-4 border border-rose-100 space-y-2">
+                    <span className="font-mono font-bold text-rose-700 uppercase tracking-wider block">Pitfalls & What to Avoid</span>
+                    <ul className="space-y-1 text-slate-750 font-light list-disc pl-4">
+                      {analysis.focused30MinPlan.whatToAvoid.map((avoid, idx) => (
+                        <li key={idx}>{avoid}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2.5 bg-white/70 rounded-lg p-4 border border-rose-100 text-xs text-slate-800">
+                  <span className="font-mono font-bold text-rose-700 uppercase tracking-wider block">Exact Development Steps</span>
+                  <ol className="list-decimal pl-4 space-y-1.5 font-light">
+                    {analysis.focused30MinPlan.exactSteps.map((step, idx) => (
+                      <li key={idx}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-xs">
+                  <div className="bg-white/50 rounded-lg p-4 border border-rose-100/30">
+                    <span className="font-mono font-bold text-rose-700 uppercase tracking-wider block">Expected Pull Request Target</span>
+                    <div className="font-mono bg-slate-900 text-blue-300 p-3 rounded mt-2 text-[10px] border border-slate-800">
+                      <strong>Title:</strong> {analysis.focused30MinPlan.expectedPrTitle}
+                    </div>
+                  </div>
+
+                  <div className="bg-white/50 rounded-lg p-4 border border-rose-100/30">
+                    <span className="font-mono font-bold text-rose-700 uppercase tracking-wider block">Expected Pull Request Summary</span>
+                    <p className="text-slate-700 mt-2 leading-relaxed font-light">{analysis.focused30MinPlan.expectedPrDescription}</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3.5 border-t border-rose-200/50 space-y-2">
+                  <span className="font-mono font-bold text-rose-700 uppercase tracking-wider block text-xs">Sprint Checklist</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                    {analysis.focused30MinPlan.completionChecklist.map((task, idx) => {
+                      const key30 = `30min-${idx}`;
+                      const checked = !!checkedTasks[key30];
+                      return (
+                        <label key={idx} className="flex items-center space-x-2 text-xs text-slate-700 hover:text-slate-900 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleTask(key30)}
+                            className="rounded text-rose-600 focus:ring-rose-500 border-slate-300 h-4 w-4"
+                          />
+                          <span className={checked ? "line-through text-slate-450" : ""}>{task}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4 gap-4">
               <div>
                 <span className="text-blue-600 font-mono text-[10px] font-bold uppercase tracking-wider block mb-1">
@@ -339,6 +489,31 @@ export default function Dashboard({ analysis, repoName, repoOwner }: DashboardPr
                 </div>
               </div>
             </div>
+
+            {/* Suggested Contributions List Section */}
+            {analysis.suggestedContributions && analysis.suggestedContributions.length > 0 && (
+              <div className="space-y-5 pt-6 border-t border-slate-200" id="suggested-contributions-section">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+                    <Compass className="h-4.5 w-4.5 text-blue-650" />
+                    <span>Suggested Contributions</span>
+                  </h4>
+                  <p className="text-slate-500 text-xs font-light">
+                    If open issue tickets are resolved or sparse, these AI-synthesized custom tasks provide fantastic contributions.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {analysis.suggestedContributions.map((contrib, idx) => (
+                    <SuggestedContributionCard
+                      key={idx}
+                      contrib={contrib}
+                      getDifficultyColor={getDifficultyColor}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

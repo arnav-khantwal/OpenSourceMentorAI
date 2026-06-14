@@ -5,7 +5,7 @@ import Loader from "./components/Loader";
 import Dashboard from "./components/Dashboard";
 import MentorChat from "./components/MentorChat";
 import HistorySidebar from "./components/HistorySidebar";
-import { AnalysisResponse, SavedAnalysis, ChatMessage } from "./types";
+import { AnalysisResponse, SavedAnalysis, ChatMessage, ContributorProfile } from "./types";
 import { AlertCircle, Terminal, HelpCircle, FileText, CheckCircle2, Bot } from "lucide-react";
 
 export default function App() {
@@ -33,6 +33,7 @@ export default function App() {
     issues: string;
     repoName?: string;
     repoOwner?: string;
+    profile?: ContributorProfile;
   } | null>(null);
 
   // Load history on initialization
@@ -117,6 +118,7 @@ export default function App() {
     issues: string;
     repoName?: string;
     repoOwner?: string;
+    profile?: ContributorProfile;
   }) => {
     setIsAnalyzing(true);
     setServerError(null);
@@ -132,6 +134,7 @@ export default function App() {
           readme: config.readme,
           structure: config.structure,
           issues: config.issues,
+          profile: config.profile
         }),
       });
 
