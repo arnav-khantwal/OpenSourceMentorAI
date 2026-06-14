@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Link2, Sparkles, Code, FileText, AlertCircle, Play, ChevronRight, Star, AlertTriangle, BookOpen } from "lucide-react";
 import { PRESET_REPOS, RepoPreset } from "../data";
 
+import { ContributorProfile } from "../types";
+
 interface RepoFetcherProps {
   onAnalyze: (config: {
     readme: string;
@@ -9,6 +11,7 @@ interface RepoFetcherProps {
     issues: string;
     repoName?: string;
     repoOwner?: string;
+    profile: ContributorProfile;
   }) => void;
   isAnalyzing: boolean;
 }
@@ -22,6 +25,12 @@ export default function RepoFetcher({ onAnalyze, isAnalyzing }: RepoFetcherProps
   const [issues, setIssues] = useState("");
   const [repoName, setRepoName] = useState("");
   const [repoOwner, setRepoOwner] = useState("");
+
+  const [experienceLevel, setExperienceLevel] = useState<"Beginner" | "Intermediate" | "Advanced">("Beginner");
+  const [knownSkills, setKnownSkills] = useState("");
+  const [timeAvailable, setTimeAvailable] = useState<"30 minutes" | "2 hours" | "weekend">("2 hours");
+  const [goal, setGoal] = useState<"first contribution" | "learn codebase" | "fix bug" | "improve docs" | "build portfolio">("first contribution");
+  const [is30MinMode, setIs30MinMode] = useState(false);
 
   const [activeTab, setActiveTab] = useState<InputTab>("readme");
   const [isLoadingGithub, setIsLoadingGithub] = useState(false);
@@ -82,7 +91,14 @@ export default function RepoFetcher({ onAnalyze, isAnalyzing }: RepoFetcherProps
       structure,
       issues,
       repoName: repoName || "custom-repo",
-      repoOwner: repoOwner || "developer"
+      repoOwner: repoOwner || "developer",
+      profile: {
+        experienceLevel,
+        knownSkills,
+        timeAvailable,
+        goal,
+        is30MinMode
+      }
     });
   };
 
@@ -314,6 +330,125 @@ export default function RepoFetcher({ onAnalyze, isAnalyzing }: RepoFetcherProps
               />
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Contributor Profile Form */}
+      <section id="contributor-profile-card" className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs font-sans">
+        <h3 className="text-sm font-bold text-blue-900 mb-1.5 flex items-center space-x-2">
+          <Sparkles className="h-4.5 w-4.5 text-blue-600" />
+          <span>My Contributor Profile</span>
+        </h3>
+        <p className="text-slate-550 text-xs mb-4">
+          Personalize the AI-generated recommended contributions and guidance plans based on your background and available time.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Experience level */}
+          <div className="space-y-1.5">
+            <label className="text-slate-700 text-xs font-bold block">Experience Level</label>
+            <div className="flex gap-2">
+              {(["Beginner", "Intermediate", "Advanced"] as const).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  onClick={() => setExperienceLevel(level)}
+                  className={`flex-1 px-3 py-2 text-xs font-medium rounded-lg border transition-all cursor-pointer ${
+                    experienceLevel === level
+                      ? "bg-blue-50 text-blue-750 border-blue-500 font-bold"
+                      : "bg-white text-slate-650 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Known languages/frameworks */}
+          <div className="space-y-1.5">
+            <label className="text-slate-700 text-xs font-bold block" htmlFor="skills-input">
+              Known Languages / Frameworks
+            </label>
+            <input
+              type="text"
+              id="skills-input"
+              placeholder="e.g. TypeScript, React, Python, Go"
+              value={knownSkills}
+              onChange={(e) => setKnownSkills(e.target.value)}
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-slate-800"
+            />
+          </div>
+
+          {/* Goal selection */}
+          <div className="space-y-1.5">
+            <label className="text-slate-700 text-xs font-bold block" htmlFor="goal-select">
+              Contribution Goal
+            </label>
+            <select
+              id="goal-select"
+              value={goal}
+              onChange={(e: any) => setGoal(e.target.value)}
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-xs bg-white text-slate-850 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="first contribution">First Contribution</option>
+              <option value="learn codebase">Learn the Codebase</option>
+              <option value="fix bug">Fix a Bug</option>
+              <option value="improve docs">Improve Documentation</option>
+              <option value="build portfolio">Build Portfolio</option>
+            </select>
+          </div>
+
+          {/* Time Available & 30 Min Toggle */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center">
+              <label className="text-slate-700 text-xs font-bold block">Time Available</label>
+              
+              {/* 30 Minutes Contributor Mode toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  const val = !is30MinMode;
+                  setIs30MinMode(val);
+                  if (val) {
+                    setTimeAvailable("30 minutes");
+                  } else {
+                    setTimeAvailable("2 hours");
+                  }
+                }}
+                className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider transition-all border shrink-0 flex items-center gap-1 cursor-pointer ${
+                  is30MinMode
+                    ? "bg-rose-50 text-rose-700 border-rose-350 bg-rose-105"
+                    : "bg-slate-50 text-slate-550 border-slate-200 hover:bg-slate-100"
+                }`}
+                id="toggle-30-min-mode-btn"
+              >
+                <span className={`h-1.5 w-1.5 rounded-full inline-block ${is30MinMode ? 'bg-rose-500 animate-pulse' : 'bg-slate-400'}`}></span>
+                <span>I only have 30 mins</span>
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              {(["30 minutes", "2 hours", "weekend"] as const).map((time) => {
+                const disabled = is30MinMode && time !== "30 minutes";
+                return (
+                  <button
+                    key={time}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setTimeAvailable(time)}
+                    className={`flex-1 px-3 py-2 text-xs font-medium rounded-lg border transition-all cursor-pointer ${
+                      timeAvailable === time
+                        ? "bg-blue-50 text-blue-750 border-blue-500 font-bold"
+                        : "bg-white text-slate-650 border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed"
+                    }`}
+                  >
+                    {time}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 

@@ -40,6 +40,34 @@ export interface PullRequestTemplate {
   markdownDraft: string;
 }
 
+export interface SuggestedContribution {
+  title: string;
+  category: "Documentation Improvement" | "Testing Improvement" | "Developer Experience" | "Refactoring" | "CI/CD Improvement" | "Example or Tutorial Addition";
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
+  estimatedEffort: string;
+  whyItHelps: string;
+  likelyFiles: string[];
+  stepByStepPlan: string[];
+}
+
+export interface Focused30MinPlan {
+  taskTitle: string;
+  filesToOpen: string[];
+  exactSteps: string[];
+  whatToAvoid: string[];
+  expectedPrTitle: string;
+  expectedPrDescription: string;
+  completionChecklist: string[];
+}
+
+export interface ContributorProfile {
+  experienceLevel: "Beginner" | "Intermediate" | "Advanced";
+  knownSkills: string;
+  timeAvailable: "30 minutes" | "2 hours" | "weekend";
+  goal: "first contribution" | "learn codebase" | "fix bug" | "improve docs" | "build portfolio";
+  is30MinMode: boolean;
+}
+
 export interface AnalysisResponse {
   rawMarkdown: string; // The full requested markdown structure
   summary: RepositorySummary;
@@ -48,6 +76,8 @@ export interface AnalysisResponse {
   implementationPlan: ImplementationStep[];
   learningResources: StudyResource[];
   pullRequestDraft: PullRequestTemplate;
+  suggestedContributions?: SuggestedContribution[];
+  focused30MinPlan?: Focused30MinPlan;
 }
 
 export interface SavedAnalysis {
@@ -61,6 +91,7 @@ export interface SavedAnalysis {
     readme?: string;
     structure?: string;
     issues?: string;
+    profile?: ContributorProfile;
   };
 }
 
@@ -70,3 +101,4 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
 }
+

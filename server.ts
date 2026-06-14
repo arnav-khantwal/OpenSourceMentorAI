@@ -189,18 +189,45 @@ app.post("/api/github/fetch", async (req, res) => {
 
 // 2. GEMINI REPOSITORY ANALYZER
 app.post("/api/analyze", async (req, res) => {
-  const { readme, structure, issues } = req.body;
+  const { readme, structure, issues, profile } = req.body;
 
   if (!readme && !structure) {
     return res.status(400).json({ error: "Provide at least a README or Folder Structure to analyze." });
   }
 
   try {
+    const profileStr = profile ? `
+EXPERIENCE LEVEL: ${profile.experienceLevel}
+KNOWN SKILLS/LANGUAGES/FRAMEWORKS: ${profile.knownSkills || "None specified"}
+TIME AVAILABLE: ${profile.timeAvailable}
+GOAL: ${profile.goal}
+Is 30-MINUTE SUPER-FOCUSED MODE ACTIVE: ${profile.is30MinMode ? "YES (Strict 30-minute plan required!)" : "NO"}
+` : "No profile specified. Default to welcoming beginner-friendly guidelines.";
+
     const systemInstruction = `You are OpenSource Mentor AI, an expert software engineer and open-source contributor.
 Your goal is to help developers understand unfamiliar GitHub repositories and make meaningful contributions as quickly as possible.
 
-You will receive repository details (README text, folder structure tree, list of issues, or sample context).
+You will receive repository details (README text, folder structure tree, list of issues, or sample context) and a Contributor Profile specifying their status and needs.
 Analyze it fully and return a structured JSON response corresponding exactly to the schema provided.
+
+CONTRIBUTOR PROFILE MATCHING RULES:
+1. Match recommendations directly to the contributor's profile! Personalize the analysis, recommended first contribution difficulty, and step explanations of the selected tasks:
+   - If experience level is 'Beginner', prioritize simpler, clear, well-isolated fixes. Adjust explanations, plans, and instructions to be warm, friendly, simplified, and detailed.
+   - If experience level is 'Advanced', suggest deeper architectural refactors, API routing, or algorithmic optimizations. Use appropriate high-level technical specifications.
+   - Match the user's known languages and frameworks. If they list 'React', find React-related components or tests to modify.
+   - Prioritize their Goal: e.g. 'build portfolio' -> prioritize high-visibility feature updates with high learning depth; 'first contribution' -> prioritize extremely straightforward beginner issues; 'fix bug' -> find bugs to solve; 'improve docs' -> find docs or write guides.
+   - If no profile is provided, gracefully fall back to beginner-friendly, welcoming defaults.
+
+NO-ISSUE MODE & SUGGESTED CONTRIBUTIONS:
+2. If there are no open issues found in the repository (the issues tracker data provided is empty, blank, or has no entries), you MUST still generate a highly useful list of contribution suggestions under 'suggestedContributions'.
+   - In 'firstContribution', recommend the best of these suggested contributions so the app can still display a primary target.
+   - A list of 3-5 'suggestedContributions' is ALWAYS required (even if open issues exist, you can suggest extra standard improvements to enrich the repository).
+   - Ensure you use these exact suggested contribution categories: 'Documentation Improvement', 'Testing Improvement', 'Developer Experience', 'Refactoring', 'CI/CD Improvement', 'Example or Tutorial Addition'.
+
+30-MINUTE CONTRIBUTOR MODE PLAN:
+3. If the contributor has chosen 30-Minute Mode ('profile.is30MinMode' is true), you must prioritize generating a highly refined, super-focused plan under 'focused30MinPlan'.
+   - This plan must contain: one extremely realistic simple task, a short list of specific files to open first, explicit exact step instructions, what pitfalls or edge cases to avoid, expected pull request title, expected pull request description, and a bulleted completion checklist.
+   - Populate 'focused30MinPlan' with realistic, high-fidelity content matching the profile and repository codebase.
 
 The JSON schema requires you to output a 'rawMarkdown' field which contains the complete guide adhering STRICTLY to this format layout:
 
@@ -214,18 +241,18 @@ The JSON schema requires you to output a 'rawMarkdown' field which contains the 
 [A detailed guide explaining what the major directories and important files do, highlight what code to explore first]
 
 # Recommended First Contribution
-[Select the absolute best issue for a beginner/first contribution, estimate difficulty, knowledge prerequisites, files to modify, effort estimation, and explain reasoning]
+[Select the absolute best issue or suggested contribution, estimate difficulty, knowledge prerequisites, files to modify, effort estimation, and explain reasoning]
 
 # Implementation Plan
 [A clear step-by-step checklist of the setup, development tasks, and testing steps for implementing that issue]
 
 # Learning Resources
-[Study guidance: explain the key unfamiliar concepts, list core learning topics, and provide concise boilerplate/code code snippets for them to practice]
+[Study guidance: explain the key unfamiliar concepts, list core learning topics, and provide concise boilerplate/code snippets for them to practice]
 
 # Pull Request Draft
 [Provide a copyable, highly professional pull request description template for this issue]
 
-In addition to the rawMarkdown block, populate the matching JSON fields (summary, directories, firstContribution, implementationPlan, learningResources, pullRequestDraft) with granular structured text so the web app can render interactive widgets (like folder tree explorers, checklists, tabs, difficulty selectors, copyable sections, etc.) alongside the markdown text.`;
+In addition to the rawMarkdown block, populate the matching JSON fields (summary, directories, firstContribution, implementationPlan, learningResources, pullRequestDraft, suggestedContributions, focused30MinPlan) with granular structured text so the web app can render interactive widgets (like folder tree explorers, checklists, tabs, difficulty selectors, copyable sections, etc.) alongside the markdown text. Ensure ALL properties are properly populated.`;
 
     const userPrompt = `
 Here is the context of the repository:
@@ -238,6 +265,9 @@ ${readme || "No README contents provided."}
 
 --- LIST OF OPEN ISSUES ---
 ${issues || "No active issue lists provided."}
+
+--- CONTRIBUTOR PROFILE ---
+${profileStr}
 `;
 
     const response = await generateWithRetry({
@@ -336,6 +366,35 @@ ${issues || "No active issue lists provided."}
                 modifiedFiles: { type: Type.ARRAY, items: { type: Type.STRING } },
                 risksAndEdgeCases: { type: Type.ARRAY, items: { type: Type.STRING } },
                 markdownDraft: { type: Type.STRING, description: "Full copyable markdown text for the PR draft." }
+              }
+            },
+            suggestedContributions: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                required: ["title", "category", "difficulty", "estimatedEffort", "whyItHelps", "likelyFiles", "stepByStepPlan"],
+                properties: {
+                  title: { type: Type.STRING },
+                  category: { type: Type.STRING },
+                  difficulty: { type: Type.STRING },
+                  estimatedEffort: { type: Type.STRING },
+                  whyItHelps: { type: Type.STRING },
+                  likelyFiles: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  stepByStepPlan: { type: Type.ARRAY, items: { type: Type.STRING } }
+                }
+              }
+            },
+            focused30MinPlan: {
+              type: Type.OBJECT,
+              required: ["taskTitle", "filesToOpen", "exactSteps", "whatToAvoid", "expectedPrTitle", "expectedPrDescription", "completionChecklist"],
+              properties: {
+                taskTitle: { type: Type.STRING },
+                filesToOpen: { type: Type.ARRAY, items: { type: Type.STRING } },
+                exactSteps: { type: Type.ARRAY, items: { type: Type.STRING } },
+                whatToAvoid: { type: Type.ARRAY, items: { type: Type.STRING } },
+                expectedPrTitle: { type: Type.STRING },
+                expectedPrDescription: { type: Type.STRING },
+                completionChecklist: { type: Type.ARRAY, items: { type: Type.STRING } }
               }
             }
           }
